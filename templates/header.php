@@ -12,6 +12,6 @@ $title = $title ?? 'Message Jar';
 <link rel="manifest" href="/manifest.php">
 <meta name="theme-color" content="#e75480">
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body>
