@@ -76,11 +76,19 @@
         var uploadBtn = document.getElementById('image-upload-btn');
         var statusEl  = document.getElementById('image-upload-status');
         var previewEl = document.getElementById('image-upload-preview');
-        var formEl    = document.querySelector('form[data-csrf]');
-    
+
+        // Guard FIRST — the widget only exists on the message editor page.
         if (!urlInput || !fileInput || !uploadBtn) return;
-    
-        var csrf = formEl ? formEl.dataset.csrf : '';
+
+        // The form that owns this upload UI; its hidden jar_id/id
+        // inputs tell the auth endpoint which jar and card the upload
+        // belongs to, so files land organised in ImageKit as
+        // /<jar-slug>/<jar_slug>_message_<n>.<ext>.
+        var formEl    = urlInput.closest('form');
+
+        var csrf  = formEl ? formEl.dataset.csrf : '';
+        var jarEl = formEl ? formEl.querySelector('input[name="jar_id"]') : null;
+        var msgEl = formEl ? formEl.querySelector('input[name="id"]') : null;
     
         function setStatus(msg, isError) {
             if (!statusEl) return;
@@ -112,6 +120,27 @@
             fileInput.click();
         });
     
+        // Extension for the upload's file name: trust the browser's MIME
+        // type first (pasted images often have meaningless file names),
+        // then a known-extension whitelist from the name.
+        function fileExt(file) {
+            var byMime = {
+                'image/png': 'png',
+                'image/jpeg': 'jpg',
+                'image/gif': 'gif',
+                'image/webp': 'webp',
+                'image/avif': 'avif',
+                'image/bmp': 'bmp',
+                'image/svg+xml': 'svg',
+            };
+            if (file.type && byMime[file.type]) return byMime[file.type];
+            var parts = file.name.split('.');
+            var ext = parts.length > 1 ? parts.pop().toLowerCase() : '';
+            var known = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp',
+                         'avif', 'svg', 'heic', 'heif', 'tiff'];
+            return known.indexOf(ext) !== -1 ? ext : '';
+        }
+
         fileInput.addEventListener('change', async function () {
             var file = fileInput.files && fileInput.files[0];
             if (!file) return;
@@ -124,22 +153,37 @@
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: { 'X-CSRF-Token': csrf },
+                    body: new URLSearchParams({
+                        jar_id: jarEl ? jarEl.value : '',
+                        id:     msgEl ? msgEl.value : '',
+                    }),
                 });
                 if (!authRes.ok) throw new Error('Auth failed: ' + authRes.status);
                 var auth = await authRes.json();
                 if (!auth.ok) throw new Error(auth.error || 'Auth failed');
             
                 setStatus('Uploading…');
+
+                // Server-chosen destination: files are organised per jar
+                // and card — /<jar name>/<jar_slug>_message_<n>.<ext>.
+                var ext = fileExt(file);
+                var fileName = auth.uploadName
+                    ? auth.uploadName + (ext ? '.' + ext : '')
+                    : file.name;
+                var folder = auth.uploadFolder || '/messages';
             
                 var fd = new FormData();
                 fd.append('file', file);
-                fd.append('fileName', file.name);
+                fd.append('fileName', fileName);
                 fd.append('publicKey', auth.publicKey);
                 fd.append('token', auth.token);
                 fd.append('expire', String(auth.expire));
                 fd.append('signature', auth.signature);
+                // On a name clash (e.g. re-uploading an image for the same
+                // card) ImageKit appends a small suffix rather than
+                // overwriting the old file.
                 fd.append('useUniqueFileName', 'true');
-                fd.append('folder', '/messages');
+                fd.append('folder', folder);
             
                 var upRes = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
                     method: 'POST',
@@ -155,7 +199,8 @@
             
                 urlInput.value = up.url;
                 showPreview(up.url);
-                setStatus('Uploaded. URL saved when you click Save.');
+                setStatus('Uploaded to ' + folder + '/' + fileName
+                    + '. URL saved when you click Save.');
             } catch (err) {
                 console.error(err);
                 setStatus(err.message || 'Upload failed', true);

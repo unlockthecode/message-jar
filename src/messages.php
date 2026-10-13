@@ -22,6 +22,29 @@ function messages_for_jar(int $jarId): array
     return $stmt->fetchAll();
 }
 
+/**
+ * Message number used to NAME ImageKit uploads: the message's 1-based
+ * position in its jar, in creation order — the same order the admin
+ * message list and the backup ZIPs number cards by.
+ *
+ * For a message that hasn't been created yet ($messageId = 0, i.e.
+ * "New message"), the number the new card would get: one past the
+ * current count. Computed fresh at request time by the upload-auth
+ * endpoint, so a page left open can't produce a stale number.
+ */
+function message_number_for_upload(int $jarId, int $messageId): int
+{
+    $messages = messages_for_jar($jarId);
+    if ($messageId > 0) {
+        foreach ($messages as $i => $m) {
+            if ((int)$m['id'] === $messageId) {
+                return $i + 1;
+            }
+        }
+    }
+    return count($messages) + 1;
+}
+
 function message_find(int $id): ?array
 {
     $stmt = db()->prepare(

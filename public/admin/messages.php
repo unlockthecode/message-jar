@@ -31,6 +31,7 @@ require __DIR__ . '/../../templates/admin_header.php';
         <div>
             <a href="/admin/jars.php" class="link">Back to jars</a>
             <a href="/admin/message-edit.php?jar_id=<?= (int)$jar['id'] ?>" class="btn">+ New message</a>
+            <a href="/admin/jar-backup.php?jar_id=<?= (int)$jar['id'] ?>" class="btn" title="Screenshot every message (as she sees it) and download all PNGs in one ZIP">Download backup</a>
         </div>
     </div>
 

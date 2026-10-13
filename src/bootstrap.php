@@ -165,3 +165,4 @@ require_once __DIR__ . '/render.php';
 require_once __DIR__ . '/link_labels.php';
 require_once __DIR__ . '/admin_stats.php';
 require_once __DIR__ . '/imagekit.php';
+require_once __DIR__ . '/backup.php';
