@@ -9,7 +9,7 @@ declare(strict_types=1);
  *
  * Uploads are organised per jar and per card:
  *   jar "October 2026", card #16 →
- *     folder  /October 2026
+ *     folder  /October-2026
  *     file    october_2026_message_16.png (extension from the browser)
  *
  * Covers:
@@ -176,10 +176,16 @@ if (!function_exists('imagekit_upload_folder')) {
     require $root . '/src/bootstrap.php';
 }
 
-// imagekit_upload_folder — the FOLDER keeps the jar's real name.
-ok(imagekit_upload_folder(['name' => 'October 2026']) === '/October 2026', 'folder: jar name kept as-is (spec example)');
-ok(imagekit_upload_folder(['name' => '  October 2026  ']) === '/October 2026', 'folder: surrounding whitespace trimmed');
-ok(imagekit_upload_folder(['name' => 'Summer / Fall']) === '/Summer - Fall', 'folder: slashes become dashes, not nested folders');
+// imagekit_upload_folder — the FOLDER keeps the jar's real name,
+// sanitised to what the ImageKit API accepts (letters, digits, "-",
+// "_", "/"; spaces and other characters are replaced server-side, and
+// "/" would nest folders). Every run of whitespace/slashes therefore
+// collapses to a single dash.
+ok(imagekit_upload_folder(['name' => 'October 2026']) === '/October-2026', 'folder: jar name kept, spaces become dashes (API-legal)');
+ok(imagekit_upload_folder(['name' => '  October 2026  ']) === '/October-2026', 'folder: surrounding whitespace trimmed');
+ok(imagekit_upload_folder(['name' => 'Summer / Fall']) === '/Summer-Fall', 'folder: slashes become dashes, not nested folders');
+ok(imagekit_upload_folder(['name' => "First\tdate"]) === '/First-date', 'folder: tabs/newlines collapse like spaces');
+ok(imagekit_upload_folder(['name' => 'a//b  c']) === '/a-b-c', 'folder: separator runs collapse to one dash');
 ok(imagekit_upload_folder(['name' => '']) === '/messages', 'folder: empty name falls back to /messages');
 ok(imagekit_upload_folder(['name' => '///']) === '/messages', 'folder: slashes-only name falls back to /messages');
 ok(imagekit_upload_folder(['name' => "\t\n"]) === '/messages', 'folder: whitespace-only name falls back to /messages');

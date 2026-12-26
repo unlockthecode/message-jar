@@ -43,17 +43,22 @@ function imagekit_auth_params(): array
 
 /**
  * ImageKit folder for uploads belonging to a jar: a folder named
- * after the jar itself, with spaces→dashes so the API accepts it.
- *   "October 2026" → "/October-2026"
+ * after the jar itself, sanitised to what the API accepts.
+ *   "October 2026"  → "/October-2026"
+ *   "Summer / Fall" → "/Summer-Fall"
  *
- * Slashes/backslashes would create unintended nested folders, so they
- * become "-". Falls back to the legacy "/messages" folder when the
- * jar name has nothing usable in it.
+ * ImageKit folder names may only contain letters, digits, "-", "_"
+ * and "/" — every other character (spaces included) is replaced
+ * server-side — and "/" nests folders, which a jar name must never
+ * do. So every run of whitespace, slashes or backslashes collapses to
+ * exactly one dash here, and the real name survives untouched
+ * otherwise. Falls back to the legacy "/messages" folder when the jar
+ * name has nothing usable in it.
  */
 function imagekit_upload_folder(array $jar): string
 {
-    $name = str_replace(['/', '\\', ' '], '-', (string)$jar['name']);
-    $name = trim($name, " \t\n\r\0\x0B-");
+    $name = preg_replace('/[\/\\\\\s]+/', '-', (string)$jar['name']) ?? '';
+    $name = trim($name, '-');
     return $name !== '' ? '/' . $name : '/messages';
 }
 
