@@ -18,7 +18,7 @@
 
 **Message Jar** is a secure, self-hosted web application built for intimate message sharing. When logged in, your partner taps a themed jar (e.g., *"When You Miss Me"*, *"Good Night"*, *"Anniversary"*), triggering an animated lid-pop to draw a random, unread love note. 
 
-Designed from scratch with a rigorous focus on security, performance, and clean architecture, Message Jar runs without heavy frameworks, external CDNs, trackers, or cookies — keeping personal memories completely private.
+Built from scratch with a rigorous focus on security, performance, and clean architecture: no framework, no trackers, no analytics — just your own PHP server and MySQL database. The only third-party services it talks to are the ones you opt into: [ImageKit](https://imagekit.io) for photo storage and delivery, Google Fonts for typography, and `youtube-nocookie.com` for video embeds. The only cookie ever set is your own PHP session cookie (`HttpOnly`, `SameSite=Lax`) — personal memories stay on your server.
 
 ---
 
@@ -37,15 +37,47 @@ Designed from scratch with a rigorous focus on security, performance, and clean 
 
 ## Application Interface & Screenshots
 
+Every screenshot below was captured from a real local run of this codebase, seeded with the sample jars in [`database/seed.sql`](database/seed.sql) — no mockups.
+
 ### 1. Dashboard & Themed Jars
-*The main hub displaying active message jars with customized emojis, themes, and unread counts.*
-*(Navigate jars, check live stats, and trigger backups from the secure admin dashboard).*
+
+*Jars are grouped into collapsible categories, each showing its jar count, with the jar card carrying its emoji, name and description.*
+
+![Partner dashboard: message jars grouped by category](docs/screenshots/dashboard.png)
 
 ### 2. Jar Draw Experience
-*Tapping a jar pops the lid and reveals a beautifully rendered message card with photos, YouTube video embeds, and encrypted timestamps.*
 
-### 3. Robust PDF Export (`jar-photos.php`)
-*Each jar can be exported to a dedicated PDF. The export pipeline pre-warms all attached photos in parallel with retry mechanisms (`imageTimeout: 0`) ensuring slow CDN images load completely before rendering.*
+*Tapping a jar plays the lid-pop animation and reveals one message card — text plus ImageKit-hosted photos or privacy-enhanced YouTube embeds. The same draw at a 390 px mobile width is on the right.*
+
+<table>
+  <tr>
+    <td width="66%"><img src="docs/screenshots/jar-open.png" alt="Open jar revealing a message card with a photo"></td>
+    <td width="32%"><img src="docs/screenshots/jar-open-mobile.png" alt="The same jar drawn at mobile width"></td>
+  </tr>
+</table>
+
+### 3. Admin Panel — Jars & Messages
+
+*Create, edit, activate/deactivate, delete and drag-reorder jars; messages carry type badges (photo, video, link) and thumbnails of their hosted attachments.*
+
+<table>
+  <tr>
+    <td width="49%"><img src="docs/screenshots/admin-jars.png" alt="Admin jar management with categories and drag sorting"></td>
+    <td width="49%"><img src="docs/screenshots/admin-message-editor.png" alt="Admin message list with media badges and thumbnails"></td>
+  </tr>
+</table>
+
+### 4. Photo Pack PDF Export (`jar-photos.php`)
+
+*Each jar exports to a single PDF named after the jar (here `when-you-miss-me.pdf`, 2 messages). The pipeline pre-warms every attached photo in parallel with retries (`imageTimeout: 0`) so slow CDN images finish loading before rendering, and falls back to YouTube thumbnails for video messages.*
+
+![Photo pack page after a completed PDF export](docs/screenshots/admin-photo-pack-exported.png)
+
+### 5. Backup & Restore
+
+*One-click full JSON snapshot (jars, categories, messages, attachment links, view history, accounts), per-jar exports, and a dry-run "Check file" step before any atomic restore.*
+
+![Admin backup and restore page](docs/screenshots/admin-backup.png)
 
 ---
 
