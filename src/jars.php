@@ -30,11 +30,7 @@ function jars_all_with_counts(): array
                    j.is_active, j.display_order, j.created_at, j.updated_at,
                    (SELECT COUNT(*) FROM messages m WHERE m.jar_id = j.id) AS message_count
             FROM jars j
-            ORDER BY
-                (j.category IS NULL OR j.category = '') ASC,
-                j.category ASC,
-                j.display_order ASC,
-                j.id ASC";
+            ORDER BY j.display_order ASC, j.id ASC";
     return db()->query($sql)->fetchAll();
 }
 
@@ -125,59 +121,72 @@ function jar_toggle(int $id): void
 }
 
 /**
- * Move a jar up or down one position. Returns true if changed.
+ * Persist a full drag-and-drop ordering.
  *
- * Implementation note: we swap display_order with the adjacent jar.
- * For fewer than 100 jars, this is far simpler than a linked-list approach.
+ * $groups is the category layout as the admin page currently displays
+ * it, top to bottom:
+ *   [ ['category' => 'Feelings', 'ids' => [3, 1, 7]], ... ]
+ * display_order is rewritten 1..N across all groups in that sequence,
+ * so both jar order and whole-category order come from one number, and
+ * each jar's category is re-applied from the block it sits in (so a jar
+ * dragged into another category actually moves there).
+ *
+ * Runs in one transaction: the save either applies completely or not at
+ * all. Unknown/duplicate ids abort the whole save (returns 0) so the
+ * page reloads and shows the server's order instead of a half-applied
+ * client view.
  */
-function jar_move(int $id, string $direction): bool
+function jar_reorder(array $groups): int
 {
-    if (!in_array($direction, ['up', 'down'], true)) {
-        return false;
-    }
-
     $pdo = db();
 
-    // Load the target jar
-    $stmt = $pdo->prepare('SELECT id, display_order FROM jars WHERE id = ?');
-    $stmt->execute([$id]);
-    $jar = $stmt->fetch();
-    if (!$jar) {
-        return false;
+    // Flatten + validate first: every jar must exist exactly once.
+    $flat = [];
+    foreach ($groups as $group) {
+        if (!is_array($group) || !isset($group['ids']) || !is_array($group['ids'])) {
+            return 0;
+        }
+        $cat = trim((string)($group['category'] ?? ''));
+        if ($cat === '__uncategorized__') {
+            $cat = '';
+        }
+        $cat = mb_substr($cat, 0, 50); // column limit
+        foreach ($group['ids'] as $id) {
+            $id = (int)$id;
+            if ($id <= 0 || isset($flat[$id])) {
+                return 0;
+            }
+            $flat[$id] = $cat;
+        }
+    }
+    if (!$flat) {
+        return 0;
     }
 
-    // Find the neighbor in that direction
-    if ($direction === 'up') {
-        $sql = 'SELECT id, display_order FROM jars
-                WHERE display_order < ? OR (display_order = ? AND id < ?)
-                ORDER BY display_order DESC, id DESC
-                LIMIT 1';
-    } else {
-        $sql = 'SELECT id, display_order FROM jars
-                WHERE display_order > ? OR (display_order = ? AND id > ?)
-                ORDER BY display_order ASC, id ASC
-                LIMIT 1';
-    }
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([$jar['display_order'], $jar['display_order'], $jar['id']]);
-    $neighbor = $stmt->fetch();
-    if (!$neighbor) {
-        return false; // already at the top/bottom
+    $ids = array_keys($flat);
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare("SELECT id FROM jars WHERE id IN ($placeholders)");
+    $stmt->execute($ids);
+    $found = array_map('intval', array_column($stmt->fetchAll(), 'id'));
+    if (count($found) !== count($ids)) {
+        return 0; // client sent ids that do not exist — reject the save
     }
 
-    // Swap orders inside a transaction
     $pdo->beginTransaction();
     try {
-        $upd = $pdo->prepare('UPDATE jars SET display_order = ? WHERE id = ?');
-        $upd->execute([$neighbor['display_order'], $jar['id']]);
-        $upd->execute([$jar['display_order'], $neighbor['id']]);
+        $upd = $pdo->prepare('UPDATE jars SET display_order = ?, category = ? WHERE id = ?');
+        $position = 0;
+        foreach ($flat as $id => $cat) {
+            $position++;
+            $upd->execute([$position, $cat === '' ? null : $cat, $id]);
+        }
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
         throw $e;
     }
 
-    return true;
+    return $position;
 }
 
 /**
@@ -270,11 +279,14 @@ function jars_active_grouped(): array
         $groups[$key][] = $jar;
     }
 
+    // Follow the admin drag order: jars_active() is already sorted by
+    // display_order, so first appearance = category position. Only the
+    // Uncategorized group is pinned last.
     $keys = array_keys($groups);
     usort($keys, function ($a, $b) {
         if ($a === '__uncategorized__') return 1;
         if ($b === '__uncategorized__') return -1;
-        return strcasecmp($a, $b);
+        return 0; // stable sort preserves display_order
     });
 
     $result = [];

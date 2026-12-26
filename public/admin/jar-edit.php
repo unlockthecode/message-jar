@@ -70,15 +70,22 @@ require __DIR__ . '/../../templates/admin_header.php';
         </label>
 
         <label>
-            Category <span class="muted small">(optional — used to group jars in the admin list)</span>
-            <input type="text" name="category" list="category-list" maxlength="50"
-                   value="<?= e((string)($jar['category'] ?? '')) ?>"
-                   placeholder="e.g. Feelings, Time of Day, Milestones">
-            <datalist id="category-list">
-                <?php foreach (jar_categories() as $cat): ?>
-                    <option value="<?= e($cat) ?>">
-                <?php endforeach; ?>
-            </datalist>
+            Category <span class="muted small">(optional — groups jars in the admin list; pick an existing one or type a new name, it's created automatically on save)</span>
+            <div class="combo" id="category-combo">
+                <input type="text" name="category" id="category-input" maxlength="50"
+                       value="<?= e((string)($jar['category'] ?? '')) ?>"
+                       placeholder="e.g. Feelings, Time of Day, Milestones"
+                       autocomplete="off" role="combobox" aria-expanded="false"
+                       aria-controls="category-menu" aria-autocomplete="list">
+                <button type="button" class="combo-toggle" id="category-toggle"
+                        aria-label="Show existing categories" tabindex="-1">&#9662;</button>
+                <ul class="combo-menu" id="category-menu" role="listbox" hidden>
+                    <li class="combo-item combo-clear" role="option" data-value="">No category</li>
+                    <?php foreach (jar_categories() as $cat): ?>
+                        <li class="combo-item" role="option" data-value="<?= e($cat) ?>"><?= e($cat) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
         </label>
 
         <label>
@@ -106,11 +113,7 @@ require __DIR__ . '/../../templates/admin_header.php';
                        value="<?= e((string)($jar['theme_color'] ?: '#ff8fab')) ?>">
             </label>
 
-            <label>
-                Order
-                <input type="number" name="display_order" min="0" max="100000"
-                       value="<?= (int)$jar['display_order'] ?>">
-            </label>
+            <span class="muted small" style="align-self:center;">Order is managed by dragging on the Jars page.</span>
         </div>
 
         <label class="checkbox">

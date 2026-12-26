@@ -324,6 +324,317 @@
         render();
     })();
 
+    // ── Category combobox (admin jar editor) ─────────────────────
+    // Input + dropdown of existing categories. Selecting fills the
+    // input (where it stays editable — e.g. pick "Memories 2026" and
+    // edit the year), free text is allowed, and the server creates or
+    // reuses the category automatically on save.
+    (function () {
+        var input  = document.getElementById('category-input');
+        var menu   = document.getElementById('category-menu');
+        var toggle = document.getElementById('category-toggle');
+        var combo  = document.getElementById('category-combo');
+        if (!input || !menu || !toggle || !combo) return;
+
+        var items = [].slice.call(menu.querySelectorAll('.combo-item'));
+
+        function open() {
+            filter('');
+            menu.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+        }
+        function close() {
+            menu.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            setActive(null);
+        }
+        function isOpen() { return !menu.hidden; }
+
+        // Show every category, or only those matching the typed text.
+        function filter(q) {
+            q = (q || '').trim().toLowerCase();
+            items.forEach(function (item) {
+                var v = (item.dataset.value || '').toLowerCase();
+                item.hidden = !!q && v.indexOf(q) === -1;
+            });
+            setActive(null);
+        }
+
+        var activeIdx = -1;
+        function visibleItems() {
+            return items.filter(function (item) { return !item.hidden; });
+        }
+        function setActive(idx) {
+            items.forEach(function (item) { item.classList.remove('combo-active'); });
+            activeIdx = idx;
+            if (idx === null || idx < 0) return;
+            var list = visibleItems();
+            var item = list[idx];
+            if (item) item.classList.add('combo-active');
+        }
+        function pick(item) {
+            input.value = item.dataset.value || '';
+            close();
+            input.focus();
+        }
+
+        toggle.addEventListener('click', function () {
+            isOpen() ? close() : open();
+        });
+
+        input.addEventListener('focus', function () { open(); });
+        input.addEventListener('input', function () {
+            if (!isOpen()) open(); else filter(input.value);
+        });
+
+        menu.addEventListener('pointerdown', function (e) {
+            var item = e.target.closest('.combo-item');
+            if (!item || item.hidden) return;
+            e.preventDefault(); // keep focus on the input (no blur-close race)
+            pick(item);
+        });
+
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && isOpen()) {
+                close();
+                return;
+            }
+            if (!isOpen()) return;
+            var list = visibleItems();
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!list.length) return;
+                var delta = e.key === 'ArrowDown' ? 1 : -1;
+                var next = (activeIdx < 0
+                    ? (delta === 1 ? 0 : list.length - 1)
+                    : (activeIdx + delta + list.length) % list.length);
+                setActive(next);
+                return;
+            }
+            if (e.key === 'Enter' && activeIdx !== null && activeIdx >= 0) {
+                e.preventDefault(); // select instead of submitting the form
+                var item = list[activeIdx];
+                if (item) pick(item);
+            }
+        });
+
+        document.addEventListener('pointerdown', function (e) {
+            if (isOpen() && !combo.contains(e.target)) close();
+        });
+    })();
+
+    // ── Drag-and-drop sorting (admin jars page) ──────────────────
+    // Pointer-based, dependency-free live sorting:
+    //   - drag a row handle  → reorder jars within their category
+    //   - drag a group handle → reorder whole categories
+    // The new order is auto-saved to /admin/jar-reorder.php as a flat
+    // id list (categories in DOM order, jars within each in order).
+    // Uncategorized stays pinned last and cannot be dragged.
+    (function () {
+        var root = document.getElementById('jars-admin');
+        if (!root || root.dataset.dndWired) return;
+        root.dataset.dndWired = '1';
+
+        var csrf     = root.dataset.csrf || '';
+        var statusEl = document.getElementById('save-status');
+        var drag     = null;   // { row, group, moved, active, x, y }
+        var saveTimer = null;
+
+        function setStatus(text, kind) {
+            if (!statusEl) return;
+            statusEl.textContent = text;
+            statusEl.className = 'save-status' + (kind ? ' ' + kind : '');
+            statusEl.hidden = false;
+        }
+        function flashSaved() {
+            setStatus('Saved ✓', 'ok');
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(function () { statusEl.hidden = true; }, 1600);
+        }
+
+        function activate() {
+            if (drag.active) return;
+            drag.active = true;
+            var el = drag.row || drag.group;
+            if (el) {
+                el.classList.add('is-dragging');
+                // Let hit-testing see through the dragged element —
+                // otherwise it shuffles under the cursor and blocks
+                // its own path the moment it crosses a neighbour.
+                el.style.pointerEvents = 'none';
+            }
+            document.body.classList.add('is-drag-sorting');
+        }
+        function deactivate() {
+            var el = drag && (drag.row || drag.group);
+            if (el) {
+                el.classList.remove('is-dragging');
+                el.style.pointerEvents = '';
+            }
+            document.body.classList.remove('is-drag-sorting');
+        }
+
+        root.addEventListener('pointerdown', function (e) {
+            if (drag) return;
+            var handle = e.target.closest('.drag-handle');
+            if (!handle) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+            var row   = handle.closest('tr[data-jar-id]');
+            var group = handle.closest('.jar-group');
+            if (!group) return;
+            // Pinned Uncategorized: its jars can drag, the header cannot.
+            if (!row && group.classList.contains('jar-group-pinned')) return;
+            drag = { row: row, group: group, moved: false, active: false,
+                     x: e.clientX, y: e.clientY };
+            e.preventDefault(); // no text selection while dragging
+        });
+
+        document.addEventListener('pointermove', function (e) {
+            if (!drag) return;
+            if (!drag.active) {
+                if (Math.abs(e.clientX - drag.x) < 4 &&
+                    Math.abs(e.clientY - drag.y) < 4) return;
+                activate();
+            }
+            e.preventDefault();
+
+            // Auto-scroll when nearing the viewport edge so long lists drag.
+            if (e.clientY < 80) {
+                window.scrollBy(0, -14);
+            } else if (e.clientY > window.innerHeight - 80) {
+                window.scrollBy(0, 14);
+            }
+
+            if (drag.row) {
+                // Reorder the dragged row by geometry, not hit-testing:
+                // hit-testing stalls because the dragged row ends up
+                // under the cursor and blocks its own path. Walk the
+                // page top-down and find the last boundary line the
+                // cursor has crossed — a row's midpoint or a category
+                // header's line. Rows in other categories count, so
+                // crossing a category edge moves the jar there; landing
+                // just under a header puts the jar first in it.
+                var y = e.clientY;
+                var anchor = null;          // element to drop after
+                var beforeEl = null;        // …or element to drop before
+                var groupEls = root.querySelectorAll('.jar-group');
+                for (var i = 0; i < groupEls.length; i++) {
+                    var gEl = groupEls[i];
+                    var head = gEl.querySelector('.jar-group-header');
+                    if (head.getBoundingClientRect().top + 10 <= y) {
+                        anchor = null;
+                        beforeEl = null;
+                    }
+                    var rowsG = gEl.querySelectorAll('tr[data-jar-id]');
+                    for (var r = 0; r < rowsG.length; r++) {
+                        var rowG = rowsG[r];
+                        if (rowG === drag.row) continue;
+                        var box = rowG.getBoundingClientRect();
+                        if (box.top + box.height / 2 <= y) {
+                            anchor = rowG;
+                            beforeEl = null;
+                        } else {
+                            if (!anchor && !beforeEl) beforeEl = rowG;
+                            break;
+                        }
+                    }
+                }
+                if (!anchor && !beforeEl) return;
+                if (anchor === drag.row.previousElementSibling) return; // no-op
+                if (beforeEl === drag.row || beforeEl === drag.row.nextSibling) return; // no-op
+                if (anchor) {
+                    anchor.parentElement.insertBefore(
+                        drag.row, anchor.nextSibling);
+                } else {
+                    beforeEl.parentElement.insertBefore(drag.row, beforeEl);
+                }
+                drag.moved = true;
+            } else {
+                // Reorder whole category sections by the same geometry
+                // rule, using each group's header line. The pinned
+                // Uncategorized group can never be crossed.
+                var yG = e.clientY;
+                var groups = root.querySelectorAll('.jar-group');
+                var anchorG = null;
+                for (var k = 0; k < groups.length; k++) {
+                    if (groups[k] === drag.group) continue;
+                    var header = groups[k].querySelector('.jar-group-header');
+                    var midG = header.getBoundingClientRect().top + 10;
+                    if (midG <= yG) anchorG = groups[k];
+                    else break;
+                }
+                if (!anchorG) {
+                    for (var m = 0; m < groups.length; m++) {
+                        if (groups[m] !== drag.group) { anchorG = groups[m]; break; }
+                    }
+                    if (!anchorG) return;
+                    if (anchorG === drag.group.nextElementSibling) return;
+                    anchorG.parentElement.insertBefore(drag.group, anchorG);
+                } else if (anchorG.classList.contains('jar-group-pinned')) {
+                    // Never below the pinned Uncategorized group.
+                    if (anchorG === drag.group.nextElementSibling) return;
+                    anchorG.parentElement.insertBefore(drag.group, anchorG);
+                } else {
+                    if (anchorG === drag.group.previousElementSibling) return;
+                    anchorG.parentElement.insertBefore(
+                        drag.group, anchorG.nextSibling);
+                }
+                drag.moved = true;
+            }
+        });
+
+        function collectGroups() {
+            var groups = [];
+            root.querySelectorAll('.jar-group').forEach(function (group) {
+                var ids = [];
+                group.querySelectorAll('tr[data-jar-id]').forEach(function (tr) {
+                    ids.push(parseInt(tr.dataset.jarId, 10));
+                });
+                groups.push({
+                    category: group.dataset.category || '',
+                    ids: ids,
+                });
+            });
+            return groups;
+        }
+
+        function save() {
+            setStatus('Saving…');
+            fetch('/admin/jar-reorder.php', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': csrf,
+                },
+                body: JSON.stringify({ groups: collectGroups() }),
+            }).then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            }).then(function (data) {
+                if (data && data.ok) { flashSaved(); return; }
+                throw new Error((data && data.error) || 'Save failed');
+            }).catch(function () {
+                setStatus('Save failed — reloading…', 'err');
+                setTimeout(function () { window.location.reload(); }, 1200);
+            });
+        }
+
+        document.addEventListener('pointerup', function () {
+            if (!drag) return;
+            var moved = drag.moved;
+            deactivate();
+            drag = null;
+            if (moved) save();
+        });
+        document.addEventListener('pointercancel', function () {
+            if (!drag) return;
+            deactivate();
+            drag = null;
+        });
+    })();
+
     // ── Jar page draw logic ──────────────────────────────────────
     const page = document.querySelector('.jar-page');
     if (!page) return;

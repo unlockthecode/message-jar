@@ -8,32 +8,37 @@ $jars   = jars_all_with_counts();
 $flash  = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
 
-// Group jars by category. Uncategorized jars go under a synthetic key.
-$groups = [];
+// Group jars by category, preserving the saved display order
+// (drag-and-drop writes display_order 1..N top to bottom, so first
+// appearance = category position). Uncategorized jars are pinned last.
+$ordered = [];
+$uncat   = [];
 foreach ($jars as $jar) {
     $cat = trim((string)($jar['category'] ?? ''));
-    $key = $cat !== '' ? $cat : '__uncategorized__';
-    $groups[$key][] = $jar;
+    if ($cat === '') {
+        $uncat[] = $jar;
+    } else {
+        $ordered[$cat][] = $jar;
+    }
 }
 
-// Sort group keys alphabetically, but keep the uncategorized group last.
-$groupKeys = array_keys($groups);
-usort($groupKeys, function ($a, $b) {
-    if ($a === '__uncategorized__') return 1;
-    if ($b === '__uncategorized__') return -1;
-    return strcasecmp($a, $b);
-});
+$groupKeys = array_keys($ordered);
+if ($uncat) {
+    $groupKeys[] = '__uncategorized__';
+    $ordered['__uncategorized__'] = $uncat;
+}
 
 $title  = 'Jars';
 $active = 'jars';
 require __DIR__ . '/../../templates/header.php';
 require __DIR__ . '/../../templates/admin_header.php';
 ?>
-<main class="admin">
+<main class="admin" id="jars-admin" data-csrf="<?= e(csrf_token()) ?>">
 
     <div class="page-title-row">
         <h1>Jars</h1>
         <div>
+            <span class="save-status" id="save-status" hidden>Saving…</span>
             <a href="/admin/jar-edit.php" class="btn">+ New jar</a>
         </div>
     </div>
@@ -41,6 +46,8 @@ require __DIR__ . '/../../templates/admin_header.php';
     <?php if ($flash): ?>
         <div class="alert success"><?= e($flash) ?></div>
     <?php endif; ?>
+
+    <p class="muted small">Drag the ⠿ handles to reorder jars within a category, or a category header to reorder whole categories. Changes save automatically.</p>
 
     <?php if (empty($jars)): ?>
         <p class="muted">No jars yet. Create the first one.</p>
@@ -52,13 +59,16 @@ require __DIR__ . '/../../templates/admin_header.php';
             // Storage key for localStorage — sanitize by hashing.
             $storeKey = 'jarGroup:' . substr(md5($label), 0, 12);
             ?>
-            <section class="jar-group" data-store-key="<?= e($storeKey) ?>">
+            <section class="jar-group<?= $isUncat ? ' jar-group-pinned' : '' ?>"
+                     data-category="<?= $isUncat ? '__uncategorized__' : e($key) ?>"
+                     data-store-key="<?= e($storeKey) ?>">
                 <header class="jar-group-header">
+                    <span class="group-drag-handle drag-handle" title="<?= $isUncat ? 'Uncategorized stays last' : 'Drag to reorder categories' ?>">&#x2630;</span>
                     <button type="button" class="jar-group-toggle"
                             aria-expanded="true">
                         <span class="jar-group-arrow">▾</span>
                         <span class="jar-group-name"><?= e($label) ?></span>
-                        <span class="jar-group-count"><?= count($groups[$key]) ?></span>
+                        <span class="jar-group-count"><?= count($ordered[$key]) ?></span>
                     </button>
                 </header>
 
@@ -66,7 +76,7 @@ require __DIR__ . '/../../templates/admin_header.php';
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>Order</th>
+                                <th class="drag-col"><span class="sr-only">Reorder</span></th>
                                 <th>Jar</th>
                                 <th>Messages</th>
                                 <th>Status</th>
@@ -74,22 +84,10 @@ require __DIR__ . '/../../templates/admin_header.php';
                             </tr>
                         </thead>
                         <tbody>
-                        <?php foreach ($groups[$key] as $jar): ?>
-                            <tr>
-                                <td class="order-cell">
-                                    <form method="post" action="/admin/jar-reorder.php" class="inline">
-                                        <?= csrf_field() ?>
-                                        <input type="hidden" name="id" value="<?= (int)$jar['id'] ?>">
-                                        <input type="hidden" name="direction" value="up">
-                                        <button type="submit" class="link" title="Move up">▲</button>
-                                    </form>
-                                    <span><?= (int)$jar['display_order'] ?></span>
-                                    <form method="post" action="/admin/jar-reorder.php" class="inline">
-                                        <?= csrf_field() ?>
-                                        <input type="hidden" name="id" value="<?= (int)$jar['id'] ?>">
-                                        <input type="hidden" name="direction" value="down">
-                                        <button type="submit" class="link" title="Move down">▼</button>
-                                    </form>
+                        <?php foreach ($ordered[$key] as $jar): ?>
+                            <tr data-jar-id="<?= (int)$jar['id'] ?>">
+                                <td class="drag-cell">
+                                    <span class="row-drag-handle drag-handle" title="Drag to reorder">&#x2630;</span>
                                 </td>
                                 <td>
                                     <span class="emoji"><?= e($jar['emoji'] ?: '💌') ?></span>
