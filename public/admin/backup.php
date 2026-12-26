@@ -52,7 +52,7 @@ require __DIR__ . '/../../templates/admin_header.php';
             </button>
             <span class="muted small" id="export-full-hint">
                 <?= (int)$counts['jars'] ?> jars, <?= (int)$counts['messages'] ?> messages,
-                <?= (int)$counts['views'] ?> view records
+                <?= (int)$counts['views'] ?> view record<?= (int)$counts['views'] === 1 ? '' : 's' ?>
             </span>
         </div>
 

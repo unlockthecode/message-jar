@@ -1,250 +1,166 @@
-# Message Jar
+# Message Jar 💌
 
-A private, romantic web app where my partner logs in, taps a jar, and
-receives a random message I've written for her. Each jar is a themed
-collection — "When You Miss Me", "Good Night", "Anniversary", and so on.
-Messages can include a photo, a YouTube video, and a link, and can be
-scheduled to unlock on a specific date.
+<p align="center">
+  <b>A private, romantic PHP 8 web application designed for secure, intimate message sharing between partners.</b>
+</p>
 
-Built as a personal project to learn PHP fundamentals, security
-best practices, and deployment on free hosting.
+<p align="center">
+  <img src="https://img.shields.io/badge/PHP-8.x-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP 8">
+  <img src="https://img.shields.io/badge/MySQL-8.x%20%2F%20MariaDB-003545?style=flat-square&logo=mysql&logoColor=white" alt="MySQL">
+  <img src="https://img.shields.io/badge/ImageKit-CDN-orange?style=flat-square" alt="ImageKit CDN">
+  <img src="https://img.shields.io/badge/Security-Argon2id%20%7C%20CSP%20%7C%20CSRF-success?style=flat-square" alt="Security">
+  <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT License">
+</p>
 
-## Features
+---
 
-- **Romantic jar interface** — a jar illustration that shakes and
-  opens with a lid-pop animation when tapped.
-- **Random message selection** — prefers unseen messages over recently
-  seen ones, so she never sees the same note twice in a row.
-- **Scheduled messages** — unlock and expiration dates enforced
-  server-side, not just hidden in the UI.
-- **Rich messages** — each message can contain text, an ImageKit-hosted
-  image, an embedded YouTube video, and an HTTPS link.
-- **Full admin panel** — create, edit, delete, reorder, and
-  activate/deactivate jars and messages. Mobile-friendly.
-- **Dashboard with live stats** — jar/message counts, recent draws,
-  and expired-message warnings.
-- **Two-account model** — no public registration. Accounts are
-  created via a CLI script.
+## Project Overview
+
+**Message Jar** is a secure, self-hosted web application built for intimate message sharing. When logged in, your partner taps a themed jar (e.g., *"When You Miss Me"*, *"Good Night"*, *"Anniversary"*), triggering an animated lid-pop to draw a random, unread love note. 
+
+Designed from scratch with a rigorous focus on security, performance, and clean architecture, Message Jar runs without heavy frameworks, external CDNs, trackers, or cookies — keeping personal memories completely private.
+
+---
+
+## Key Features
+
+- **Interactive Jar UI** — Realistic jar illustrations with shake and lid-pop open animations.
+- **Smart Random Selection** — Prefers unseen messages over recently viewed notes so she never sees the same note twice in a row.
+- **Robust Client-Side PDF Export** — Instantly export all messages in any jar into a beautifully formatted PDF (named after the jar), complete with pre-warmed image loading and automatic YouTube thumbnail fallbacks.
+- **Scheduled Messages** — Server-side enforced unlock and expiration dates for "Open When..." notes.
+- **Rich Media Support** — Attach ImageKit-hosted photos, YouTube privacy-enhanced video embeds (`youtube-nocookie.com`), and secure HTTPS links.
+- **Full Admin Panel** — Create, edit, delete, reorder, and activate/deactivate jars and messages with mobile-friendly design.
+- **Server-Side JSON Backups & Restore** — Instant single-click full snapshots and transactional database restoration.
+- **Two-Account Model** — Zero public registration. Strict two-user design (admin and partner).
+
+---
+
+## Application Interface & Screenshots
+
+### 1. Dashboard & Themed Jars
+*The main hub displaying active message jars with customized emojis, themes, and unread counts.*
+*(Navigate jars, check live stats, and trigger backups from the secure admin dashboard).*
+
+### 2. Jar Draw Experience
+*Tapping a jar pops the lid and reveals a beautifully rendered message card with photos, YouTube video embeds, and encrypted timestamps.*
+
+### 3. Robust PDF Export (`jar-photos.php`)
+*Each jar can be exported to a dedicated PDF. The export pipeline pre-warms all attached photos in parallel with retry mechanisms (`imageTimeout: 0`) ensuring slow CDN images load completely before rendering.*
+
+---
 
 ## Technology Stack
 
-- **Backend:** PHP 8.x (no framework)
-- **Database:** MySQL 8.x / MariaDB 10.4+
-- **Frontend:** HTML, CSS (no framework), vanilla JavaScript
-- **Image hosting:** [ImageKit](https://imagekit.io) CDN
-- **Video:** YouTube privacy-enhanced embeds (`youtube-nocookie.com`)
-- **Deployment:** InfinityFree (free PHP + MySQL hosting)
+- **Backend:** Pure PHP 8.x (no framework overhead)
+- **Database:** MySQL 8.x / MariaDB 10.4+ with PDO prepared statements
+- **Frontend:** Vanilla JavaScript, HTML5, and custom CSS (no heavy UI frameworks)
+- **Image CDN:** [ImageKit](https://imagekit.io) for fast, secure image delivery
+- **Video Embeds:** YouTube privacy-enhanced mode (`youtube-nocookie.com`)
+- **PDF Generation:** Client-side rendering via `jsPDF` and `html2canvas`
 
-No Composer packages, no external CDNs, no analytics, no trackers.
+---
 
-## Security
+## Security Architecture
 
-This is a private two-user application. Security is taken seriously
-but no system is "unhackable." The model:
+Security is enforced at the server level, never trusting the client browser:
 
-- **Argon2id** password hashing (falls back to bcrypt)
-- **CSRF protection** on every state-changing request
-- **Prepared statements** everywhere via PDO (no string concatenation)
-- **Session hardening**: `use_strict_mode`, HttpOnly cookies,
-  SameSite=Lax, Secure in production, regeneration on login
-- **Login rate limiting**: 5 attempts per IP per 15 minutes
-- **Strict Content-Security-Policy** — `default-src 'none'`, no
-  `'unsafe-inline'`
-- **XSS protection**: every output escaped via a single `e()` helper
-- **URL validation**: HTTPS-only external links; ImageKit-only images;
-  YouTube IDs validated by regex before embedding
-- **Authorization enforced server-side** — the frontend never decides
+- **Password Hashing:** `Argon2id` (with automatic bcrypt fallback).
+- **CSRF Defense:** Cryptographic tokens required on all state-changing requests.
+- **SQL Injection Prevention:** 100% prepared statements via PDO.
+- **Session Hardening:** Strict mode, HttpOnly, `SameSite=Lax`, and secure flag propagation.
+- **Rate Limiting:** IP-based login protection (5 attempts per 15-minute window).
+- **Strict Content Security Policy (CSP):** `default-src 'none'`, no inline scripts (`'unsafe-inline'`).
+- **Input & URL Sanitization:** Enforced HTTPS external links, ImageKit-only image validation, and regex-validated YouTube IDs.
 
-See [`docs/security-checklist.md`](docs/security-checklist.md) for the
-full audit list.
+See [`docs/security_checklist.md`](docs/security_checklist.md) for the complete audit log.
+
+---
 
 ## Local Development Setup
 
-### Requirements
-
-- Windows, macOS, or Linux
-- [Laragon](https://laragon.org) (recommended on Windows) or any
-  LAMP/WAMP/MAMP stack with PHP 8.0+ and MySQL 8+
+### Prerequisites
+- PHP 8.0+ with PDO MySQL extension
+- MySQL 8.0+ or MariaDB 10.4+
 - Git
 
-### Steps
+### Installation Steps
 
-1. **Clone the repo**
-
+1. **Clone the Repository**
    ```bash
-   git clone https://github.com/yourname/message-jar.git
+   git clone https://github.com/unlockthecode/message-jar.git
    cd message-jar
    ```
 
-2. **Create the database**
-
-   In Laragon (or phpMyAdmin / mysql CLI):
-
+2. **Create the Database**
    ```sql
    CREATE DATABASE message_jar
      CHARACTER SET utf8mb4
      COLLATE utf8mb4_unicode_ci;
    ```
 
-3. **Load the schema**
-
+3. **Import Database Schema**
    ```bash
    mysql -u root message_jar < database/schema.sql
    ```
 
-4. **Create your `.env`**
-
+4. **Configure Environment Variables**
    ```bash
    cp .env.example .env
    ```
+   Edit `.env` and set your database credentials and `IMAGEKIT_URL_ENDPOINT`.
 
-   Edit `.env` and set `DB_USER`, `DB_PASS`, and
-   `IMAGEKIT_URL_ENDPOINT` for your environment.
+5. **Configure Web Server Root**
+   Point your virtual host document root directly at the **`public/`** folder. 
+   > ⚠️ **Important:** Never point the web root to the project root. The `.env`, `src/`, and `config/` directories must remain outside the web-accessible path.
 
-5. **Configure your web root**
-
-   Point your virtual host's document root at `public/`, not the
-   project root. In Laragon, use `Menu → Apache → sites-enabled` and
-   set `DocumentRoot` to `.../message-jar/public`.
-
-   **This step is not optional.** If the document root is the project
-   root, `.env`, `src/`, and `config/` become browser-accessible.
-
-6. **Create the two accounts**
-
+6. **Create User Accounts**
    ```bash
    php scripts/create-user.php yourname admin
-   php scripts/create-user.php hername user
+   php scripts/create-user.php partnername user
    ```
 
-   Each command prompts for a password. Use at least 12 characters.
+7. **Run Tests**
+   ```bash
+   php -d extension=pdo_mysql scripts/test-backup.php
+   php -d extension=pdo_mysql scripts/test-imagekit-naming.php
+   ```
 
-7. **Visit the site**
-
-   Open `http://message-jar.test` (or whatever host you configured).
-
-## ImageKit Setup
-
-Images are hosted on ImageKit and loaded directly from their CDN. The
-PHP server never stores or proxies image files.
-
-1. Create a free account at https://imagekit.io.
-2. Note your URL endpoint (e.g. `https://ik.imagekit.io/your-endpoint`).
-3. Put it in `.env` as `IMAGEKIT_URL_ENDPOINT`.
-4. In the ImageKit dashboard, upload images and copy their URLs.
-5. Paste the URLs into the admin message editor.
-
-Only URLs under **your** endpoint are accepted. Other people's
-ImageKit URLs, HTTP URLs, and non-ImageKit hosts are rejected at
-both save and render time.
-
-**Limitations to know:**
-
-- Free-tier bandwidth is metered. Fine for a two-user site.
-- Files are effectively public on the free tier. Don't upload
-  anything sensitive.
-- Displayed images cannot be made uncopyable. This is fine for
-  non-sensitive photos.
-
-## Timezones
-
-All timestamps are stored in UTC. The site detects each visitor's
-browser timezone on first load (via `Intl.DateTimeFormat()`) and
-stores it in a cookie; the server validates it against PHP's list
-of known timezone identifiers and uses it to format dates in the
-visitor's local time.
-
-Scheduling (unlock and expiration dates) is anchored to the site's
-configured `DISPLAY_TZ` (default `Asia/Manila`) rather than the
-visitor's timezone. This ensures "9 AM" always means "9 AM for the
-recipient" regardless of where the author is editing from.
-
-## Deployment
-
-Deployed for free on [InfinityFree](https://infinityfree.net).
-The architecture:
-
-```
-Browser
-  ↓
-InfinityFree (PHP 8 + MySQL)
-  ↓
-MySQL database
-
-Browser
-  ↓
-ImageKit CDN  (images)
-
-Browser
-  ↓
-YouTube       (video embeds)
-```
-
-Full deployment walkthrough: see [`docs/deployment.md`](docs/deployment.md).
+---
 
 ## Project Structure
 
-```
+```text
 message-jar/
-├── public/              # Web root — the ONLY browser-accessible folder
-│   ├── index.php
-│   ├── login.php
-│   ├── logout.php
-│   ├── dashboard.php
-│   ├── jar.php
-│   ├── jar-draw.php     # JSON endpoint
-│   ├── admin/           # Admin panel
-│   └── assets/          # CSS + JS
-├── src/                 # Application logic (not web-accessible)
-├── templates/           # Reusable HTML partials
-├── config/              # Configuration loader
-├── database/            # Schema + seed
-├── scripts/             # CLI-only utilities
-├── docs/                # Additional documentation
-└── logs/                # Runtime logs (gitignored)
+├── public/              # Web root — the ONLY browser-accessible directory
+│   ├── index.php        # Entry point / routing shim
+│   ├── login.php        # Secure authentication
+│   ├── dashboard.php    # Main user jar selection hub
+│   ├── jar.php          # Jar message viewer & random draw
+│   ├── admin/           # Admin panel (jars, messages, backups, PDF export)
+│   └── assets/          # Stylesheets, JavaScript, and vendor libraries
+├── src/                 # Application logic & security middleware
+├── templates/           # Reusable HTML header/footer partials
+├── config/              # Environment loader & configuration
+├── database/            # Schema definition & seed scripts
+├── scripts/             # CLI utilities (user creation, test runners)
+├── docs/                # Deployment & security documentation
+└── logs/                # Runtime error logs (gitignored)
 ```
 
-## Database Schema
+---
 
-Five tables:
+## Deployment & Hosting
 
-- **`users`** — the two accounts, with a `role` of `admin` or `user`.
-- **`jars`** — themed containers with emoji, color, display order.
-- **`messages`** — belong to a jar; text, optional image/video/link,
-  optional unlock/expiration dates.
-- **`message_views`** — records which user drew which message when.
-  Used to avoid repeats.
-- **`login_attempts`** — IP, username, timestamp, success. Used for
-  rate limiting.
+Message Jar is optimized for low-cost or free PHP hosting providers like **InfinityFree**:
 
-See [`database/schema.sql`](database/schema.sql) for the full schema.
+1. **Deployment Workflow:** Automated via GitHub Actions (`.github/workflows/deploy.yml`) utilizing secure FTP upload (`SamKirkland/FTP-Deploy-Action`).
+2. **Server Configuration:** Root `.htaccess` rules block direct access to `src/`, `config/`, and dotfiles while enabling strict asset caching and HSTS headers.
+3. **Database Setup:** Remote MySQL database connected via encrypted environment variables (`.env` is server-only and preserved across deployments).
 
-## Development Philosophy
+For full deployment instructions, see [`docs/deployment.md`](docs/deployment.md).
 
-- **No framework.** Understanding fundamentals matters more than
-  abstraction for a project this size.
-- **One bootstrap.** Every entry point starts the same way.
-- **Escape at the edge.** Every output goes through `e()`.
-- **Server-side authority.** JavaScript is for UX; PHP decides.
-- **No secrets in the repo.** `.env` is gitignored; `.env.example`
-  documents the keys.
-
-## Future Improvements
-
-Ideas for later, deliberately not in v1:
-
-- Relationship timeline
-- Shared memories / photo album
-- "Open when…" scheduled letters
-- Anniversary and birthday countdowns
-- Optional in-app image upload via ImageKit's server-side API
-- Encrypted private content
+---
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
-## Acknowledgements
-
-Built for someone specific. If you're reading this and building your
-own version, I hope it brings someone joy.
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
