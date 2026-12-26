@@ -1329,8 +1329,8 @@ body.is-drag-sorting {
 
 .hidden-file-input { display: none; }
 
-/* ── Admin: jar photo pack (PNG screenshot export) ─────
-   See public/admin/jar-photos.php + assets/js/backup-photos.js.
+/* ── Admin: jar photo pack (PDF export) ─────────────────
+   See public/admin/jar-photos.php + assets/js/backup-pdf.js.
    Inline styles are blocked by CSP, so the export page's
    rules live here in the global sheet.
    ────────────────────────────────────────────────────── */

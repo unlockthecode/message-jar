@@ -3,13 +3,16 @@ declare(strict_types=1);
 
 /**
  * Photo pack: renders every message in a jar exactly as it appears on
- * the site, then the admin's browser screenshots each card into a PNG
- * and bundles them into a ZIP (see assets/js/backup-photos.js).
+ * the site, then the admin's browser screenshots each card and assembles
+ * them into one PDF named after the jar (see assets/js/backup-pdf.js).
  *
  * Why client-side? Pixel-perfect fidelity (same HTML/CSS/fonts the
  * site uses — emoji included) and zero special PHP extensions — no
- * ZipArchive, no GD, which matters on shared hosting. The restorable
- * backup remains the .json export; this zip is the keepsake.
+ * PDF library, no GD, which matters on shared hosting. Every card's
+ * images are waited for (maxres → mq fallback for YouTube thumbs)
+ * before it is drawn, so a message never lands in the PDF as
+ * text-only because a photo was still loading. The restorable
+ * backup remains the .json export; this PDF is the keepsake.
  */
 
 require __DIR__ . '/../../src/bootstrap.php';
@@ -25,7 +28,7 @@ if (!$jar) {
 $messages = messages_for_jar($jarId); // ALL messages, active or not
 $manifest = backup_manifest($jar, $messages);
 $jarColor = css_hex_color($jar['theme_color'] ?? null);
-$zipName  = 'jar-' . backup_slug((string)$jar['name']) . '-' . date('Y-m-d') . '.zip';
+$pdfName  = backup_slug((string)$jar['name']) . '.pdf';
 
 $title  = 'Photo pack: ' . $jar['name'];
 $active = 'backup';
@@ -52,18 +55,16 @@ require __DIR__ . '/../../templates/admin_header.php';
 
         <p class="muted">
             Every message below is rendered exactly as it appears on the site.
-            Click the button and your browser will screenshot each card into a
-            PNG (message text, attached image, and all) and download them
-            together in one ZIP — <code>messages.json</code> and the restorable
-            <code>backup.json</code> ride along so nothing is lost. Keep this
-            tab open until it finishes.
+            Click the button and your browser will screenshot each card —
+            message text, attached photo, and all, with each photo fully
+            loaded before it is drawn — and save them together as one PDF
+            named after this jar. Keep this tab open until it finishes.
         </p>
 
         <div class="export-controls">
             <button type="button" id="capture-btn" class="btn"
-                    data-zip-name="<?= e($zipName) ?>"
-                    data-json-url="/admin/backup-export.php?scope=jar&amp;jar_id=<?= (int)$jar['id'] ?>">
-                📷 Capture &amp; Download <?= count($messages) ?> PNG<?= count($messages) === 1 ? '' : 's' ?>
+                    data-pdf-name="<?= e($pdfName) ?>">
+                📄 Save <?= count($messages) ?> message<?= count($messages) === 1 ? '' : 's' ?> as PDF
             </button>
             <div class="export-progress" id="export-progress" hidden>
                 <div class="export-progress-track">
@@ -106,8 +107,15 @@ require __DIR__ . '/../../templates/admin_header.php';
         </div>
 
         <script type="application/json" id="export-data"><?php
+            // The manifest nests the message list under ->messages; the JS
+            // exporter wants that list directly.
             echo json_encode(
-                $manifest,
+                [
+                    'jar_id'      => $jar['id'],
+                    'jar_name'    => $jar['name'],
+                    'exported_at' => $manifest['exported_at'],
+                    'messages'    => $manifest['messages'],
+                ],
                 JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
                 | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
             );
@@ -118,6 +126,6 @@ require __DIR__ . '/../../templates/admin_header.php';
 </main>
 
 <script src="/assets/js/vendor/html2canvas.min.js?v=<?= asset_v('/assets/js/vendor/html2canvas.min.js') ?>" defer></script>
-<script src="/assets/js/vendor/jszip.min.js?v=<?= asset_v('/assets/js/vendor/jszip.min.js') ?>" defer></script>
-<script src="/assets/js/backup-photos.js?v=<?= asset_v('/assets/js/backup-photos.js') ?>" defer></script>
+<script src="/assets/js/vendor/jspdf.umd.min.js?v=<?= asset_v('/assets/js/vendor/jspdf.umd.min.js') ?>" defer></script>
+<script src="/assets/js/backup-pdf.js?v=<?= asset_v('/assets/js/backup-pdf.js') ?>" defer></script>
 <?php require __DIR__ . '/../../templates/footer.php'; ?>

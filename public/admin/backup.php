@@ -84,7 +84,7 @@ require __DIR__ . '/../../templates/admin_header.php';
                                    class="link">Download .json</a>
                                 <?php if ((int)($jar['message_count'] ?? 0) > 0): ?>
                                     <a href="/admin/jar-photos.php?jar_id=<?= (int)$jar['id'] ?>"
-                                       class="link" title="A zip with one PNG screenshot per message">Photos (.zip)</a>
+                                       class="link" title="One PDF with every message, screenshotted as it appears on the site">Photos (PDF)</a>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -177,8 +177,8 @@ require __DIR__ . '/../../templates/admin_header.php';
         </ul>
         <p class="muted small">
             Login attempt logs are not included — they are security noise, not memories.
-            Photo packs (<code>.zip</code>, one PNG per message) are for keeps, not restore —
-            only <code>.json</code> backups can be brought back in.
+            Photo packs (one PDF per jar, every message screenshotted) are for keeps, not
+            restore — only <code>.json</code> backups can be brought back in.
         </p>
     </section>
 </main>

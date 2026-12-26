@@ -1049,14 +1049,15 @@ function backup_upload_limit_bytes(): int
 
 
 /* ============================================================
- * Photo pack (PNG screenshot zip) — client-side capture support
+ * Photo pack (single PDF) — client-side capture support
  *
  * The JSON backup above is the restore artifact. The photo pack is
  * the keepsake: the admin's browser screenshots every message card
  * exactly as the site renders it (see public/admin/jar-photos.php +
- * assets/js/backup-photos.js) and bundles the PNGs into a zip.
- * These helpers give that page same-origin images, a manifest, and
- * capture-ready card markup. No PHP image extensions are involved.
+ * assets/js/backup-pdf.js) and assembles the screenshots into one
+ * PDF named after the jar. These helpers give that page same-origin
+ * images, a manifest, and capture-ready card markup. No PHP image
+ * extensions are involved.
  * ============================================================ */
 
 /**
