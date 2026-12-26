@@ -1046,3 +1046,190 @@ function backup_upload_limit_bytes(): int
 
     return $limit > 0 ? $limit : 2 * 1024 * 1024;
 }
+
+
+/* ============================================================
+ * Photo pack (PNG screenshot zip) — client-side capture support
+ *
+ * The JSON backup above is the restore artifact. The photo pack is
+ * the keepsake: the admin's browser screenshots every message card
+ * exactly as the site renders it (see public/admin/jar-photos.php +
+ * assets/js/backup-photos.js) and bundles the PNGs into a zip.
+ * These helpers give that page same-origin images, a manifest, and
+ * capture-ready card markup. No PHP image extensions are involved.
+ * ============================================================ */
+
+/**
+ * ImageKit URL tuned for capture: request a wider rendition so the
+ * 2x screenshot stays sharp, but leave URLs that already carry
+ * transformations (someone's ?tr=...) untouched.
+ */
+function backup_imagekit_display_url(string $url): string
+{
+    if (str_contains($url, '?')) {
+        return $url;
+    }
+    return $url . '?tr=w-1600';
+}
+
+/**
+ * YouTube thumbnail URLs for an 11-char video ID, or null if the ID
+ * looks wrong.
+ *
+ * Returns [primary, fallback]: maxresdefault (1280px, 16:9) first,
+ * falling back to mqdefault (320px, 16:9). Both are 16:9, which
+ * matters because html2canvas does not implement object-fit — a 4:3
+ * thumbnail (hqdefault) would visibly stretch inside the card's 16:9
+ * video box. maxresdefault does not exist for every video, so the JS
+ * side swaps to the fallback on load error.
+ */
+function backup_youtube_thumb_urls(string $id): ?array
+{
+    if (!preg_match('/^[A-Za-z0-9_-]{11}$/', $id)) {
+        return null;
+    }
+    return [
+        'https://i.ytimg.com/vi/' . $id . '/maxresdefault.jpg',
+        'https://i.ytimg.com/vi/' . $id . '/mqdefault.jpg',
+    ];
+}
+
+/**
+ * URL of the admin image proxy for a source URL.
+ */
+function backup_proxy_url(string $url): string
+{
+    return '/admin/image-proxy.php?url=' . rawurlencode($url);
+}
+
+/**
+ * May the proxy fetch this URL? Only images from OUR ImageKit
+ * endpoint, plus YouTube thumbnails. Everything else — including
+ * other people's ImageKit accounts — is refused.
+ */
+function backup_proxy_url_allowed(string $url): bool
+{
+    if (imagekit_url_ok($url)) {
+        return true;
+    }
+    return (bool)preg_match(
+        '#^https://(i\.ytimg\.com|img\.youtube\.com)/vi/[A-Za-z0-9_-]{11}/(maxres|mq|hq)default\.jpg$#',
+        $url
+    );
+}
+
+/**
+ * Sniff the real image type from the bytes themselves — never trust
+ * the upstream Content-Type header (or its absence).
+ */
+function backup_sniff_image_mime(string $bytes): ?string
+{
+    if ($bytes === '') {
+        return null;
+    }
+    if (str_starts_with($bytes, "\x89PNG\r\n\x1a\n"))     return 'image/png';
+    if (str_starts_with($bytes, "\xFF\xD8\xFF"))          return 'image/jpeg';
+    if (str_starts_with($bytes, 'GIF87a')
+        || str_starts_with($bytes, 'GIF89a'))             return 'image/gif';
+    if (strlen($bytes) >= 12 && str_starts_with($bytes, 'RIFF')
+        && substr($bytes, 8, 4) === 'WEBP')                return 'image/webp';
+    if (str_starts_with($bytes, 'BM'))                    return 'image/bmp';
+    if (strlen($bytes) >= 12 && str_starts_with(substr($bytes, 4, 4), 'ftyp')) {
+        return 'image/avif';
+    }
+    return null;
+}
+
+/**
+ * Render one message as a capture-ready card.
+ *
+ * Mirrors render_message_card() class-for-class so the screenshot is
+ * pixel-faithful to what she sees, with two deliberate differences:
+ *   - image srcs point at the admin proxy (same-origin, so the
+ *     canvas is not tainted and can be exported),
+ *   - YouTube embeds become their thumbnail + play glyph (html2canvas
+ *     cannot capture cross-origin iframes; the manifest keeps the URL).
+ *
+ * Expects the caller to have loaded the message row (messages_for_jar).
+ */
+function backup_card_html(array $msg): string
+{
+    $html = '<article class="msg-card">';
+
+    $html .= '<div class="msg-body">' . nl2br(e((string)$msg['body'])) . '</div>';
+
+    if (!empty($msg['image_url']) && imagekit_url_ok((string)$msg['image_url'])) {
+        $src = backup_proxy_url(backup_imagekit_display_url((string)$msg['image_url']));
+        $html .= '<figure class="msg-image">'
+            . '<img src="' . e($src) . '" alt="">'
+            . '</figure>';
+    }
+
+    if (!empty($msg['youtube_id'])) {
+        $thumbs = backup_youtube_thumb_urls((string)$msg['youtube_id']);
+        if ($thumbs !== null) {
+            $html .= '<figure class="msg-video">'
+                . '<img src="' . e(backup_proxy_url($thumbs[0])) . '"'
+                . ' data-fallback-src="' . e(backup_proxy_url($thumbs[1])) . '"'
+                . ' alt="">'
+                . '<figcaption class="msg-video-caption">A little video for you ♫</figcaption>'
+                . '</figure>';
+        }
+    }
+
+    if (!empty($msg['external_url']) && is_https_url((string)$msg['external_url'])) {
+        $label = link_label_for((string)$msg['external_url']);
+        $html .= '<p class="msg-link">'
+            . '<a href="' . e((string)$msg['external_url']) . '" '
+            . 'target="_blank" rel="noopener noreferrer">'
+            . e($label)
+            . '</a></p>';
+    }
+
+    $html .= '</article>';
+    return $html;
+}
+
+/**
+ * Build the manifest embedded on the photo-export page and dropped
+ * into the ZIP as messages.json. The JS side fills in `png` /
+ * `png_captured` as it captures, so the manifest in the ZIP reflects
+ * what actually made it in.
+ */
+function backup_manifest(array $jar, array $messages): array
+{
+    $out = [];
+    foreach ($messages as $m) {
+        $out[] = [
+            'id'           => (int)$m['id'],
+            'body'         => (string)$m['body'],
+            'image_url'    => $m['image_url']    !== null ? (string)$m['image_url']    : null,
+            'youtube_id'   => $m['youtube_id']   !== null ? (string)$m['youtube_id']   : null,
+            'youtube_url'  => $m['youtube_id']   !== null
+                ? 'https://www.youtube.com/watch?v=' . $m['youtube_id']
+                : null,
+            'external_url' => $m['external_url'] !== null ? (string)$m['external_url'] : null,
+            'unlock_at'    => $m['unlock_at']    !== null ? (string)$m['unlock_at']    : null,
+            'expires_at'   => $m['expires_at']   !== null ? (string)$m['expires_at']   : null,
+            'is_active'    => (bool)$m['is_active'],
+            'created_at'   => (string)$m['created_at'],
+            'updated_at'   => (string)$m['updated_at'],
+            'png'          => null,
+            'png_captured' => false,
+        ];
+    }
+
+    return [
+        'jar' => [
+            'id'          => (int)$jar['id'],
+            'name'        => (string)$jar['name'],
+            'category'    => $jar['category']    !== null ? (string)$jar['category']    : null,
+            'description' => $jar['description'] !== null ? (string)$jar['description'] : null,
+            'emoji'       => $jar['emoji']       !== null ? (string)$jar['emoji']       : null,
+            'theme_color' => $jar['theme_color'] !== null ? (string)$jar['theme_color'] : null,
+        ],
+        'exported_at'   => gmdate('c'),
+        'message_count' => count($out),
+        'messages'      => $out,
+    ];
+}

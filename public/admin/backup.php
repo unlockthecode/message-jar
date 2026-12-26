@@ -82,6 +82,10 @@ require __DIR__ . '/../../templates/admin_header.php';
                             <td class="actions">
                                 <a href="/admin/backup-export.php?scope=jar&amp;jar_id=<?= (int)$jar['id'] ?>"
                                    class="link">Download .json</a>
+                                <?php if ((int)($jar['message_count'] ?? 0) > 0): ?>
+                                    <a href="/admin/jar-photos.php?jar_id=<?= (int)$jar['id'] ?>"
+                                       class="link" title="A zip with one PNG screenshot per message">Photos (.zip)</a>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -173,7 +177,8 @@ require __DIR__ . '/../../templates/admin_header.php';
         </ul>
         <p class="muted small">
             Login attempt logs are not included — they are security noise, not memories.
-            Old <code>.zip</code> screenshot exports cannot be restored; only <code>.json</code> backups.
+            Photo packs (<code>.zip</code>, one PNG per message) are for keeps, not restore —
+            only <code>.json</code> backups can be brought back in.
         </p>
     </section>
 </main>

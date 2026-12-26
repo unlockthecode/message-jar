@@ -1329,6 +1329,95 @@ body.is-drag-sorting {
 
 .hidden-file-input { display: none; }
 
+/* ── Admin: jar photo pack (PNG screenshot export) ─────
+   See public/admin/jar-photos.php + assets/js/backup-photos.js.
+   Inline styles are blocked by CSP, so the export page's
+   rules live here in the global sheet.
+   ────────────────────────────────────────────────────── */
+.export-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.25rem 0 .5rem;
+}
+.export-progress {
+    flex: 1 1 240px;
+    max-width: 420px;
+}
+.export-progress-track {
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--pink-soft);
+    overflow: hidden;
+}
+.export-progress-fill {
+    height: 100%;
+    width: 0;
+    background: var(--pink-deep);
+    border-radius: var(--radius-pill);
+    transition: width .25s ease;
+}
+.export-status {
+    font-size: .9rem;
+    color: var(--text-soft);
+    margin: .25rem 0 1.25rem;
+    min-height: 1.5em;
+}
+
+/* Same width as .jar-page so the cards render at the exact
+   size they do when she opens the jar. */
+.export-cards { max-width: 640px; }
+.export-item { margin-bottom: 2.25rem; }
+.export-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .75rem;
+    padding-left: .25rem;
+}
+
+/* The capture target. Padding leaves room for the card's ❀
+   ornament (which sits above it) and its soft shadows, and the
+   flat --bg background matches the ornament's own backdrop. */
+.export-card-wrap {
+    background: var(--bg);
+    padding: 26px 28px 30px;
+    border-radius: var(--radius-lg);
+}
+
+/* Video messages: html2canvas can't capture a cross-origin
+   iframe, so the export shows the YouTube thumbnail with a
+   play glyph over it instead. The manifest keeps the URL. */
+.export-cards .msg-video { background: #000; }
+.export-cards .msg-video img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.export-cards .msg-video::after {
+    content: "▶";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2.4rem;
+    color: #fff;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, .45);
+}
+
+/* Shown inside a .msg-image figure when an image fails to
+   load during export (e.g. already deleted from ImageKit). */
+.export-img-missing {
+    padding: 2.75rem 1rem;
+    text-align: center;
+    color: var(--text-soft);
+    font-size: .95rem;
+}
+
 /* ── Admin: backup & restore ──────────────────────────
    See public/admin/backup.php + assets/js/backup.js.
    ────────────────────────────────────────────────────── */
