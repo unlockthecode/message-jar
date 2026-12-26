@@ -1,7 +1,9 @@
 # ── Environment & secrets ──────────────────────────────
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+deploy/*.env
+!deploy/*.env.example
 *.pem
 *.key
 

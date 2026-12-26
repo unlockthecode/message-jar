@@ -1,0 +1,44 @@
+name: Deploy to InfinityFree
+
+# Manual deploy only, until you trust it. Switch to:
+#   on:
+#     push:
+#       branches: [main]
+# ...when ready for deploy-on-push.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ftp-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: FTP deploy
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.3
+        with:
+          server: ftpupload.net
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: 21
+          protocol: ftp
+          local-dir: ./
+          server-dir: htdocs/
+          # IMPORTANT: never delete server-only files.
+          # The live .env (DB creds, APP_DEBUG=false) exists ONLY on the
+          # server — deleting it takes the site down instantly.
+          dangerous-cleaner: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            .env
+            .env.*
+            !.env.example
+            logs/**
+            README.md
+            LICENSE
+            deploy/**
+            .github/**
