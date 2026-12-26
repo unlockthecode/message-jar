@@ -96,8 +96,10 @@ if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_strict_mode', '1');          // reject unknown IDs
     ini_set('session.use_only_cookies', '1');         // never via URL
     ini_set('session.cookie_httponly', '1');          // JS can't read it
-    ini_set('session.sid_length', '48');              // longer session ID
-    ini_set('session.sid_bits_per_character', '5');   // more entropy per char
+    // Deprecated as of PHP 8.4 — @-silenced so dev servers don't print the
+    // notice into every page (and into downloaded JSON exports).
+    @ini_set('session.sid_length', '48');              // longer session ID
+    @ini_set('session.sid_bits_per_character', '5');   // more entropy per char
 
     session_name($cfg['session']['name']);
 

@@ -1329,91 +1329,117 @@ body.is-drag-sorting {
 
 .hidden-file-input { display: none; }
 
-/* ── Admin: jar backup (PNG screenshot export) ────────
-   See public/admin/jar-backup.php + assets/js/jar-export.js.
-   Inline styles are blocked by CSP, so the export page's
-   rules live here in the global sheet.
+/* ── Admin: backup & restore ──────────────────────────
+   See public/admin/backup.php + assets/js/backup.js.
    ────────────────────────────────────────────────────── */
-.export-controls {
+.backup-card { margin-top: 1.5rem; }
+.backup-card h2 { margin-top: 0; }
+
+.backup-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 1rem;
-    margin: 1.25rem 0 .5rem;
+    margin: 1rem 0;
 }
-.export-progress {
-    flex: 1 1 240px;
-    max-width: 420px;
+
+.backup-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
 }
-.export-progress-track {
+.backup-table th,
+.backup-table td {
+    text-align: left;
+    padding: .55rem .6rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+}
+.backup-table thead th {
+    font-size: .85rem;
+    color: var(--text-soft);
+    border-bottom-width: 2px;
+}
+
+.progress {
     height: 10px;
     border-radius: var(--radius-pill);
     background: var(--pink-soft);
     overflow: hidden;
+    margin: .75rem 0 .25rem;
 }
-.export-progress-fill {
+.progress-fill {
     height: 100%;
     width: 0;
     background: var(--pink-deep);
     border-radius: var(--radius-pill);
     transition: width .25s ease;
 }
-.export-status {
+/* Restores are one round-trip: indeterminate stripe instead of a lie. */
+.progress-fill.indeterminate {
+    width: 40%;
+    background: repeating-linear-gradient(
+        -45deg,
+        var(--pink-deep) 0 12px,
+        var(--pink) 12px 24px
+    );
+    background-size: 200% 100%;
+    animation: backup-slide 1s linear infinite;
+}
+@keyframes backup-slide {
+    from { margin-left: -40%; }
+    to   { margin-left: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .progress-fill.indeterminate { animation: none; }
+}
+
+.backup-status {
     font-size: .9rem;
     color: var(--text-soft);
-    margin: .25rem 0 1.25rem;
+    margin: .25rem 0 .5rem;
     min-height: 1.5em;
+    overflow-wrap: anywhere;
 }
 
-/* Same width as .jar-page so the cards render at the exact
-   size they do when she opens the jar. */
-.export-cards { max-width: 640px; }
-.export-item { margin-bottom: 2.25rem; }
-.export-item-meta {
+.restore-modes {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: .75rem 1rem 1rem;
+    margin: 1rem 0;
+}
+.restore-modes legend {
+    font-weight: 700;
+    color: var(--accent);
+    padding: 0 .35rem;
+}
+.radio-row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem;
-    margin-bottom: .75rem;
-    padding-left: .25rem;
+    gap: .6rem;
+    align-items: flex-start;
+    margin: .5rem 0;
+    cursor: pointer;
 }
+.radio-row input { margin-top: .35rem; }
 
-/* The capture target. Padding leaves room for the card's ❀
-   ornament (which sits above it) and its soft shadows, and the
-   flat --bg background matches the ornament's own backdrop. */
-.export-card-wrap {
-    background: var(--bg);
-    padding: 26px 28px 30px;
-    border-radius: var(--radius-lg);
-}
-
-/* Video messages: html2canvas can't capture a cross-origin
-   iframe, so the export shows the YouTube thumbnail with a
-   play glyph over it instead. The manifest keeps the URL. */
-.export-cards .msg-video { background: #000; }
-.export-cards .msg-video img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-.export-cards .msg-video::after {
-    content: "▶";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 2.4rem;
-    color: #fff;
-    text-shadow: 0 4px 16px rgba(0, 0, 0, .45);
-}
-
-/* Shown inside a .msg-image figure when an image fails to
-   load during export (e.g. already deleted from ImageKit). */
-.export-img-missing {
-    padding: 2.75rem 1rem;
-    text-align: center;
+.report-table { margin-top: 1rem; }
+.report-table th {
+    width: 110px;
     color: var(--text-soft);
-    font-size: .95rem;
+    font-size: .85rem;
+    white-space: nowrap;
 }
+
+.backup-issue-list {
+    margin: .75rem 0;
+    padding-left: 1.25rem;
+    font-size: .92rem;
+}
+.backup-issue-list.issues-errors   { color: var(--danger); }
+.backup-issue-list.issues-warnings { color: var(--text-soft); }
+
+.backup-includes {
+    margin: .5rem 0 0;
+    padding-left: 1.25rem;
+}
+.backup-includes li { margin: .3rem 0; }

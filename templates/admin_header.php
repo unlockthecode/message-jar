@@ -16,6 +16,7 @@ $active = $active ?? '';
     <nav class="admin-nav" aria-label="Admin navigation">
         <a href="/admin/" class="<?= $active === 'dashboard' ? 'is-active' : '' ?>">Dashboard</a>
         <a href="/admin/jars.php" class="<?= $active === 'jars' ? 'is-active' : '' ?>">Jars</a>
+        <a href="/admin/backup.php" class="<?= $active === 'backup' ? 'is-active' : '' ?>" title="Download or restore a full backup">Backup</a>
         <a href="/dashboard.php" title="Back to the user-facing site">View site</a>
     </nav>
 

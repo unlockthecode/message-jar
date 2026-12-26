@@ -106,7 +106,7 @@ require __DIR__ . '/../../templates/admin_header.php';
                                 </td>
                                 <td class="actions">
                                     <a href="/admin/messages.php?jar_id=<?= (int)$jar['id'] ?>">Messages</a>
-                                    <a href="/admin/jar-backup.php?jar_id=<?= (int)$jar['id'] ?>" class="link" title="Screenshot every message (as she sees it) and download all PNGs in one ZIP">Backup</a>
+                                    <a href="/admin/backup-export.php?scope=jar&amp;jar_id=<?= (int)$jar['id'] ?>" class="link" title="Download this jar's messages (with dates, attachments and view history) as a restorable .json backup">Backup</a>
                                     <a href="/admin/jar-edit.php?id=<?= (int)$jar['id'] ?>">Edit</a>
                                     <form method="post" action="/admin/jar-toggle.php" class="inline">
                                         <?= csrf_field() ?>
