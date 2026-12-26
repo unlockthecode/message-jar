@@ -156,6 +156,7 @@ header('Content-Security-Policy: ' . $csp);
 // auth.php uses both. The rest are independent helpers.
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/asset_version.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/jars.php';

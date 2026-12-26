@@ -1,4 +1,4 @@
-<script src="/assets/js/jar.js?v=6" defer></script>
+<script src="/assets/js/jar.js?v=<?= asset_v('/assets/js/jar.js') ?>" defer></script>
 <div class="confirm-modal" id="confirm-modal" hidden>
     <div class="confirm-backdrop" data-confirm-cancel></div>
     <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="confirm-title">

@@ -115,7 +115,7 @@ require __DIR__ . '/../../templates/admin_header.php';
 
 </main>
 
-<script src="/assets/js/vendor/html2canvas.min.js?v=1" defer></script>
-<script src="/assets/js/vendor/jszip.min.js?v=1" defer></script>
-<script src="/assets/js/jar-export.js?v=1" defer></script>
+<script src="/assets/js/vendor/html2canvas.min.js?v=<?= asset_v('/assets/js/vendor/html2canvas.min.js') ?>" defer></script>
+<script src="/assets/js/vendor/jszip.min.js?v=<?= asset_v('/assets/js/vendor/jszip.min.js') ?>" defer></script>
+<script src="/assets/js/jar-export.js?v=<?= asset_v('/assets/js/jar-export.js') ?>" defer></script>
 <?php require __DIR__ . '/../../templates/footer.php'; ?>
