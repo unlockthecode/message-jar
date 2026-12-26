@@ -211,8 +211,11 @@ ok($nextJar > $maxJar, 'replace: AUTO_INCREMENT nudged past restored ids');
 section('restore: view history');
 
 $msgId = (int)$pdo->query('SELECT id FROM messages ORDER BY id LIMIT 1')->fetch()['id'];
+// Use a user that actually exists here: a previous replace-restore in this
+// same run can move the users AUTO_INCREMENT, so id 1 is not guaranteed.
+$userId = (int)$pdo->query('SELECT id FROM users ORDER BY id LIMIT 1')->fetch()['id'];
 $pdo->prepare('DELETE FROM message_views WHERE message_id = ?')->execute([$msgId]);
-$pdo->prepare('INSERT INTO message_views (user_id, message_id, viewed_at) VALUES (1, ?, "2026-12-25 10:00:00")')->execute([$msgId]);
+$pdo->prepare('INSERT INTO message_views (user_id, message_id, viewed_at) VALUES (?, ?, "2026-12-25 10:00:00")')->execute([$userId, $msgId]);
 $viewId = (int)$pdo->lastInsertId();
 
 $withView = backup_build('full');
@@ -224,7 +227,7 @@ $stmt = $pdo->prepare('SELECT id, user_id, message_id, viewed_at FROM message_vi
 $stmt->execute([$viewId]);
 $view = $stmt->fetch();
 ok((bool)$view, 'views: row restored with original id');
-ok($view && (int)$view['message_id'] === $msgId && (int)$view['user_id'] === 1 && $view['viewed_at'] === '2026-12-25 10:00:00', 'views: references + timestamp intact');
+ok($view && (int)$view['message_id'] === $msgId && (int)$view['user_id'] === $userId && $view['viewed_at'] === '2026-12-25 10:00:00', 'views: references + timestamp intact');
 
 // Drop the restore's row again to keep the final state clean.
 $pdo->prepare('DELETE FROM message_views WHERE id = ?')->execute([$viewId]);
@@ -332,7 +335,7 @@ $midStmt->execute();
 $viewRows = [];
 foreach ($midStmt->fetchAll(PDO::FETCH_COLUMN) as $n => $mid) {
     if ($n % 3 === 0) {
-        $viewRows[] = ['user_id' => 1, 'message_id' => (int)$mid, 'viewed_at' => $now];
+        $viewRows[] = ['user_id' => $userId, 'message_id' => (int)$mid, 'viewed_at' => $now];
     }
 }
 backup_batch_insert($pdo, 'message_views', $viewCols, $viewRows);
