@@ -1,12 +1,64 @@
 RewriteEngine On
 
-# Never touch requests already under /public/
+# ── 1. Requests already under /public/ are final ────────────────
 RewriteRule ^public/ - [L]
 
-# If the requested file or directory exists, serve it directly
+# ── 2. Deny web access to everything outside public/ ────────────
+# The document root on InfinityFree is the repository root, so any
+# file that physically exists here would otherwise be served or
+# executed directly. Application code and data are never legitimate
+# URLs — block them at the door (defense in depth; the app itself
+# also has entry guards).
+RewriteRule ^(src|config|database|docs|scripts|logs|templates|deploy)(/|$) - [F,L]
+RewriteRule (^|/)\.(env|git|htaccess|htpasswd|svn|ssh|aws)(/|$) - [F,L]
+RewriteRule \.(md|sql|log|ini|sh|bak|old|dist)$ - [F,L,NC]
+
+# ── 3. If the requested file or directory exists, serve it ──────
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
-# Otherwise route through public/
+# ── 4. Otherwise route through public/ ──────────────────────────
 RewriteRule ^(.*)$ public/$1 [L]
+
+# ── 5. Caching ──────────────────────────────────────────────────
+# Static asset URLs are versioned by file mtime (asset_v in
+# src/asset_version.php), so a deploy that changes a file yields a
+# new URL. Long-lived caching is therefore safe and keeps repeat
+# visits — and the daily hit counter — light.
+<IfModule mod_expires.c>
+    ExpiresActive On
+
+    # HTML/PHP responses: revalidate every time (prevents browsers
+    # from heuristically caching pages that depend on login state).
+    ExpiresDefault "access plus 0 seconds"
+
+    # Versioned static assets: one year, immutable in practice.
+    ExpiresByType text/css                  "access plus 1 year"
+    ExpiresByType application/javascript    "access plus 1 year"
+    ExpiresByType text/javascript           "access plus 1 year"
+    ExpiresByType image/png                 "access plus 1 year"
+    ExpiresByType image/jpeg                "access plus 1 year"
+    ExpiresByType image/gif                 "access plus 1 year"
+    ExpiresByType image/svg+xml             "access plus 1 year"
+    ExpiresByType image/x-icon              "access plus 1 year"
+    ExpiresByType image/vnd.microsoft.icon  "access plus 1 year"
+    ExpiresByType font/woff                 "access plus 1 year"
+    ExpiresByType font/woff2                "access plus 1 year"
+
+    # Manifest is PHP-generated but changes only with deploys.
+    ExpiresByType application/manifest+json "access plus 1 hour"
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE \
+        text/html text/plain text/css \
+        text/javascript application/javascript \
+        application/json application/manifest+json \
+        image/svg+xml
+</IfModule>
+
+# BEGIN InfinityFree Managed Code
+# DO NOT EDIT - MANAGED BY THE MEMBERS AREA
+php_value date.timezone UTC
+# END InfinityFree Managed Code

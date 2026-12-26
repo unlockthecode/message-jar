@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+// asset_v() only — no session/DB needed for a static manifest.
+require_once __DIR__ . '/../src/asset_version.php';
+
 header('Content-Type: application/manifest+json; charset=utf-8');
 header('Cache-Control: public, max-age=3600');
 ?>

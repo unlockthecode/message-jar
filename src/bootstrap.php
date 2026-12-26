@@ -142,12 +142,14 @@ $csp = implode('; ', [
 ]);
 header('Content-Security-Policy: ' . $csp);
 
-// HSTS — DO NOT enable until HTTPS is confirmed working in production.
-// Once a browser sees it, it refuses HTTP for the max-age duration.
-// Enable it the day AFTER your first successful HTTPS deploy, not the
-// same day. See Phase 13 for the exact procedure.
-//
-// header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+// HSTS — enabled after HTTPS was confirmed stable in production
+// (auto-SSL on InfinityFree, and step 4 above already 301s every
+// plain-HTTP request). Deliberately conservative: 60 days, no
+// includeSubDomains, no preload. Reaching this line in production
+// implies the request was already HTTPS, so it is safe to send.
+if (APP_IS_PROD) {
+    header('Strict-Transport-Security: max-age=5184000');
+}
 
 
 // ── 7. Core modules ─────────────────────────────────────────
