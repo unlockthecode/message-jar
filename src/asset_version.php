@@ -22,7 +22,9 @@ function asset_v(string $path): string
         return $cache[$path];
     }
 
-    $full = dirname(__DIR__) . $path; // project root (htdocs/) + web path
+    // Web-root paths (/assets/...) physically live under public/ — the
+    // root .htaccess rewrites them there, so stat the real location.
+    $full = dirname(__DIR__) . '/public' . $path;
     $v = '1';
 
     $mtime = @filemtime($full);
