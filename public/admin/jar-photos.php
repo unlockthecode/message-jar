@@ -2,9 +2,12 @@
 declare(strict_types=1);
 
 /**
- * Photo pack: renders every message in a jar exactly as it appears on
- * the site, then the admin's browser screenshots each card and assembles
- * them into one PDF named after the jar (see assets/js/backup-pdf.js).
+ * Photo album: renders every message in a jar exactly as it appears on
+ * the site, then the admin's browser assembles them into one keepsake
+ * album PDF named after the jar (see assets/js/backup-pdf.js): a vector
+ * cover page carrying the jar's emoji, name and theme colour, then the
+ * message cards laid out several per page in white frames with date
+ * captions — like a photo album.
  *
  * Why client-side? Pixel-perfect fidelity (same HTML/CSS/fonts the
  * site uses — emoji included) and zero special PHP extensions — no
@@ -55,16 +58,17 @@ require __DIR__ . '/../../templates/admin_header.php';
 
         <p class="muted">
             Every message below is rendered exactly as it appears on the site.
-            Click the button and your browser will screenshot each card —
-            message text, attached photo, and all, with each photo fully
-            loaded before it is drawn — and save them together as one PDF
-            named after this jar. Keep this tab open until it finishes.
+            Click the button and your browser will assemble them into a photo
+            album PDF: a cover page with this jar's name and colour, then the
+            cards — message text, attached photo, and all, with each photo
+            fully loaded before it is drawn — a few per page, framed and
+            captioned. Keep this tab open until it finishes.
         </p>
 
         <div class="export-controls">
             <button type="button" id="capture-btn" class="btn"
                     data-pdf-name="<?= e($pdfName) ?>">
-                📄 Save <?= count($messages) ?> message<?= count($messages) === 1 ? '' : 's' ?> as PDF
+                📖 Save <?= count($messages) ?> message<?= count($messages) === 1 ? '' : 's' ?> as album PDF
             </button>
             <div class="export-progress" id="export-progress" hidden>
                 <div class="export-progress-track">
@@ -113,6 +117,7 @@ require __DIR__ . '/../../templates/admin_header.php';
                 [
                     'jar_id'      => $jar['id'],
                     'jar_name'    => $jar['name'],
+                    'jar'         => $manifest['jar'], // emoji/description/theme colour for the PDF cover page
                     'exported_at' => $manifest['exported_at'],
                     'messages'    => $manifest['messages'],
                 ],

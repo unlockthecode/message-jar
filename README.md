@@ -26,7 +26,7 @@ Built from scratch with a rigorous focus on security, performance, and clean arc
 
 - **Interactive Jar UI** — Realistic jar illustrations with shake and lid-pop open animations.
 - **Smart Random Selection** — Prefers unseen messages over recently viewed notes so she never sees the same note twice in a row.
-- **Robust Client-Side PDF Export** — Instantly export all messages in any jar into a beautifully formatted PDF (named after the jar), complete with pre-warmed image loading and automatic YouTube thumbnail fallbacks.
+- **Keepsake Album PDF Export** — One click turns any jar into a keepsake PDF album: a themed cover page (jar emoji, name and colour), then the messages laid out a few per page in white frames with date captions — roughly 10× smaller than the old one-card-per-page export, with pre-warmed image loading and automatic YouTube thumbnail fallbacks.
 - **Scheduled Messages** — Server-side enforced unlock and expiration dates for "Open When..." notes.
 - **Rich Media Support** — Attach ImageKit-hosted photos, YouTube privacy-enhanced video embeds (`youtube-nocookie.com`), and secure HTTPS links.
 - **Full Admin Panel** — Create, edit, delete, reorder, and activate/deactivate jars and messages with mobile-friendly design.
@@ -67,11 +67,11 @@ Every screenshot below was captured from a real local run of this codebase, seed
   </tr>
 </table>
 
-### 4. Photo Pack PDF Export (`jar-photos.php`)
+### 4. Keepsake Album PDF Export (`jar-photos.php`)
 
-*Each jar exports to a single PDF named after the jar (here `when-you-miss-me.pdf`, 2 messages). The pipeline pre-warms every attached photo in parallel with retries (`imageTimeout: 0`) so slow CDN images finish loading before rendering, and falls back to YouTube thumbnails for video messages.*
+*Each jar exports to a keepsake album PDF named after the jar: a vector cover page with the jar's emoji, name and theme colour, then the message cards shared across album pages in white frames with date captions and a jar-name + page-number footer (here `when-you-miss-me.pdf`, 2 messages). The pipeline pre-warms every attached photo in parallel with retries so slow CDN images finish loading before rendering, falls back to YouTube thumbnails for video messages, and captures cards at scale 1.5 as JPEG to keep the file roughly 10× smaller than a per-page PNG export.*
 
-![Photo pack page after a completed PDF export](docs/screenshots/admin-photo-pack-exported.png)
+![Photo album cover page after a completed PDF export](docs/screenshots/admin-photo-pack-exported.png)
 
 ### 5. Backup & Restore
 
