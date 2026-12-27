@@ -21,7 +21,7 @@
  *     faster to produce than PNG's deflate.
  * Measured on a 7-message jar (same browser, both versions): 4.25 MB
  * across 7 pages (scale-2 PNG, one page per card) → 0.43 MB across
- * 4 pages — cover + shared album pages (scale-1.5 JPEG). About 10x
+ * 5 pages (cover + shared album pages, scale-1.5 JPEG). About 10x
  * smaller and 3 fewer pages; capture time stays roughly the same
  * because the rasterisation dominates, not the encoding.
  *
